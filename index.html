@@ -1,19 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
-<head>    <link rel="apple-touch-icon" href="logo.png">
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#e65100">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AviMetric PC Pro - Inoiatech</title>
-    
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <style>
+<style>
         :root {
             --primary-color: #01579b;
             --primary-light: #0288d1;
@@ -204,20 +195,58 @@
             border-top: 1px solid #cfd8dc; padding-top: 20px;
         }
         .signature { font-weight: bold; color: var(--primary-color); font-size: 1.1rem; }
-    </style>
+    
+.note{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:13px;line-height:1.35}
+.note.warn{border:1px solid rgba(220,38,38,.35);background:rgba(220,38,38,.08);color:#b91c1c;font-weight:600}
+
+
+        /* Report modal (offline preview) */
+        .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999}
+        .modal{width:min(980px,100%);max-height:90vh;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column}
+        .modal-head{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #e5e7eb;background:#f8fafc}
+        .modal-title{font-weight:800;color:var(--primary-color)}
+        .modal-actions{display:flex;gap:8px;flex-wrap:wrap}
+        .modal-body{padding:16px;overflow:auto}
+        .btn-small{padding:8px 12px;border-radius:10px;border:1px solid #d1d5db;background:#fff;font-weight:700;cursor:pointer}
+        .btn-small.primary{background:var(--primary-color);border-color:var(--primary-color);color:#fff}
+        .btn-small.danger{background:#b91c1c;border-color:#b91c1c;color:#fff}
+        .report{font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a}
+        .report h2{margin:0 0 6px 0;color:#0b3a74}
+        .report .meta{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#475569;margin-bottom:12px}
+        .report .box{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0;background:#fff}
+        .report .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .report table{width:100%;border-collapse:collapse;font-size:12px}
+        .report th,.report td{border-bottom:1px solid #e2e8f0;padding:8px 6px;text-align:left;vertical-align:top}
+        .report th{background:#f1f5f9;color:#0b3a74}
+        .report .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+        .report .kpi{border:1px solid #e2e8f0;border-radius:12px;padding:10px;background:#f8fafc}
+        .report .kpi .v{font-size:18px;font-weight:900;color:#0b3a74}
+        .report .kpi .l{font-size:11px;color:#64748b;text-transform:uppercase;font-weight:800}
+        @media print{
+            body{background:#fff}
+            .header,.container>.kpi-row,.container>.main-grid,.footer,.modal-head,.toolbar,.toggle-section,.panel-header button,.btn{display:none!important}
+            .modal-backdrop{display:block!important;position:static;inset:auto;background:transparent;padding:0}
+            .modal{box-shadow:none;border-radius:0;max-height:none}
+            .modal-body{overflow:visible}
+        }
+
+</style>
 </head>
-<body>    
-    </div>
+<body>
     <div class="container">
+        <div id="globalError" style="display:none; color:#b71c1c; background:#ffebee; padding:10px; border-radius:10px; margin:10px 0; font-weight:700;"></div>
+        <div id="calcHint" style="display:none; color:#7c2d12; background:#ffedd5; padding:10px; border-radius:10px; margin:10px 0; font-weight:800;">⚠️ Modifications non calculées. Clique sur <b>▶ Lancer le calcul</b>.</div>
         <header class="header">
             <img src="logo.png" alt="Logo Inoiatech" class="logo-img" onerror="this.style.display='none'">
             <h1>AviMetric PC <span class="pro-badge">PRO</span></h1>
             <div class="subtitle">Système d'Audit & Performance Avicole - Inoiatech</div>
             <div class="toolbar">
-                <button class="btn btn-action" onclick="toggleLang()"><i class="fas fa-globe"></i> <span id="lblLang">FR/AR/EN</span></button>
-                <button class="btn btn-action" onclick="generatePDF()"><i class="fas fa-file-pdf"></i> PDF</button>
-                <button class="btn btn-action" onclick="saveScenario()"><i class="fas fa-save"></i> Save</button>
-                <button class="btn btn-calc" onclick="resetApp()"><i class="fas fa-sync-alt"></i> Actualiser</button>
+                <button class="btn btn-action" onclick="toggleLang()"><span id="lblLang">FR/AR/EN</span></button>
+                <button class="btn btn-calc" onclick="calculer()">▶ Lancer le calcul</button>
+                <button class="btn btn-action" onclick="openReportPreview()">🧾 Aperçu rapport</button>
+                <button class="btn btn-action" onclick="saveScenario()">💾 Save</button>
+                <button class="btn btn-action" onclick="resetApp()">↻ Actualiser</button>
+
             </div>
         </header>
 
@@ -240,23 +269,46 @@
                 <div class="kpi-lbl">IC Global</div>
                 <div class="kpi-val" id="kpiIC">0.00</div>
             </div>
-        </div>
+        
+            <div class="kpi-card">
+                <div class="kpi-lbl" data-t="declasses">Déclassés</div>
+                <div class="kpi-val" id="kpiDeclasses">0</div>
+                <div class="kpi-sub" id="kpiDeclassesSub">0%</div>
+            </div>
+</div>
 
         <div class="main-grid">
             <div class="col-inputs">
                 <div class="panel">
+                    <div class="panel-header">🧾 Informations du rapport</div>
+                    <div class="form-row">
+                        <div><label>Nom du client</label><input type="text" id="clientName" placeholder="Ex: SARL El Baraka" oninput="markDirty()"></div>
+                        <div><label>Ferme</label><input type="text" id="farmName" placeholder="Ex: Ferme Ouled Fayet" oninput="markDirty()"></div>
+                    </div>
+                    <div class="form-row">
+                        <div><label>Date de mise en place</label><input type="date" id="dateMise" oninput="markDirty()"></div>
+                        <div><label>Date de vente</label><input type="date" id="dateVente" oninput="markDirty()"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
                     <div class="panel-header"><i class="fas fa-feather"></i> <span data-t="donneesLot">Données du Lot</span></div>
                     <div class="form-row">
-                        <div><label data-t="effectif">Effectif (Sujets)</label><input type="number" id="nbPoussins" value="10000" oninput="calculer()"></div>
-                        <div><label data-t="mortalite">Mortalité (%)</label><input type="number" id="mortalite" value="5" step="0.1" oninput="calculer()"></div>
+                        <div><label data-t="effectif">Effectif (Sujets)</label><input type="number" id="nbPoussins" value="10000" oninput="markDirty()"></div>
+                        <div><label data-t="mortalite">Mortalité (%)</label><input type="number" id="mortalite" value="5" step="0.1" oninput="markDirty()"></div>
                     </div>
                     <div class="form-row">
-                        <div><label data-t="poids">Poids Vif (kg)</label><input type="number" id="poids" value="2.5" step="0.1" oninput="calculer()"></div>
-                        <div><label data-t="age">Age (Jours)</label><input type="number" id="age" value="45" oninput="calculer()"></div>
+                        <div><label data-t="casse">Casse / Déclassés (%)</label><input type="number" id="cassePct" value="2" step="0.1" oninput="markDirty()"></div>
+                        <div><label data-t="prixDeclasse">Prix Déclassé (DA/sujet)</label><input type="number" id="prixDeclasse" value="150" oninput="markDirty()"></div>
+                    </div>
+
+                    <div class="form-row">
+                        <div><label data-t="poids">Poids Vif (kg)</label><input type="number" id="poids" value="2.5" step="0.1" oninput="markDirty()"></div>
+                        <div><label data-t="age">Age (Jours)</label><input type="number" id="age" value="45" oninput="markDirty()"></div>
                     </div>
                      <div class="form-row">
-                        <div><label data-t="prixVente">Prix Vente (DA/kg)</label><input type="number" id="prixVente" value="280" oninput="calculer()"></div>
-                        <div><label data-t="prixPoussin">Prix Poussin (DA)</label><input type="number" id="prixPoussin" value="120" oninput="calculer()"></div>
+                        <div><label data-t="prixVente">Prix Vente (DA/kg)</label><input type="number" id="prixVente" value="280" oninput="markDirty()"></div>
+                        <div><label data-t="prixPoussin">Prix Poussin (DA)</label><input type="number" id="prixPoussin" value="120" oninput="markDirty()"></div>
                     </div>
                 </div>
 
@@ -270,22 +322,22 @@
                         <div class="phase-box">
                             <div class="phase-title" data-t="dem">Démarrage</div>
                             <div class="form-row">
-                                <div><label>Conso (kg/sujet)</label><input type="number" id="conso1" value="0.5" step="0.1" oninput="calculer()"></div>
-                                <div><label>Prix (DA/Qtl)</label><input type="number" id="prix1" value="9000" oninput="calculer()"></div>
+                                <div><label>Conso (kg/sujet)</label><input type="number" id="conso1" value="0.5" step="0.1" oninput="markDirty()"></div>
+                                <div><label>Prix (DA/Qtl)</label><input type="number" id="prix1" value="9000" oninput="markDirty()"></div>
                             </div>
                         </div>
                         <div class="phase-box">
                             <div class="phase-title" data-t="crois">Croissance</div>
                             <div class="form-row">
-                                <div><label>Conso (kg/sujet)</label><input type="number" id="conso2" value="1.5" step="0.1" oninput="calculer()"></div>
-                                <div><label>Prix (DA/Qtl)</label><input type="number" id="prix2" value="8600" oninput="calculer()"></div>
+                                <div><label>Conso (kg/sujet)</label><input type="number" id="conso2" value="1.5" step="0.1" oninput="markDirty()"></div>
+                                <div><label>Prix (DA/Qtl)</label><input type="number" id="prix2" value="8600" oninput="markDirty()"></div>
                             </div>
                         </div>
                         <div class="phase-box">
                             <div class="phase-title" data-t="fin">Finition</div>
                             <div class="form-row">
-                                <div><label>Conso (kg/sujet)</label><input type="number" id="conso3" value="2.2" step="0.1" oninput="calculer()"></div>
-                                <div><label>Prix (DA/Qtl)</label><input type="number" id="prix3" value="8200" oninput="calculer()"></div>
+                                <div><label>Conso (kg/sujet)</label><input type="number" id="conso3" value="2.2" step="0.1" oninput="markDirty()"></div>
+                                <div><label>Prix (DA/Qtl)</label><input type="number" id="prix3" value="8200" oninput="markDirty()"></div>
                             </div>
                         </div>
                     </div>
@@ -293,8 +345,8 @@
                         <div class="phase-box" style="background-color: #e8f5e9; border-color: #c8e6c9;">
                             <div class="phase-title" style="color: #2e7d32;" data-t="saisieGlobale">Saisie Globale</div>
                             <div class="form-row">
-                                <div><label data-t="qteTotale">Quantité Totale Consommée (Qtl)</label><input type="number" id="qteTotaleGlobal" value="470" oninput="calculer()"></div>
-                                <div><label data-t="prixMoyen">Prix Moyen (DA/Qtl)</label><input type="number" id="prixMoyenGlobal" value="8700" oninput="calculer()"></div>
+                                <div><label data-t="qteTotale">Quantité Totale Consommée (Qtl)</label><input type="number" id="qteTotaleGlobal" value="470" oninput="markDirty()"></div>
+                                <div><label data-t="prixMoyen">Prix Moyen (DA/Qtl)</label><input type="number" id="prixMoyenGlobal" value="8700" oninput="markDirty()"></div>
                             </div>
                         </div>
                     </div>
@@ -306,6 +358,9 @@
                     <div class="panel-header"><i class="fas fa-chart-pie"></i> <span data-t="res">Analyse Financière</span></div>
                     <table class="res-table">
                         <tr><td><span data-t="ca">Chiffre d'Affaires</span></td><td class="val" id="resCA">0</td></tr>
+                        <tr><td><span data-t="caDeclasses">CA Déclassés</span></td><td class="val" id="resCADeclasses">0</td></tr>
+                        <tr><td><span data-t="nbDeclasses">Sujets Déclassés</span></td><td class="val" id="resNbDeclasses">0</td></tr>
+
                         <tr><td><span data-t="coutAlim">Coût Aliment</span></td><td class="val" id="resAlim">0</td></tr>
                         <tr><td><span data-t="coutPoussin">Coût Poussin</span></td><td class="val" id="resPoussin">0</td></tr>
                         <tr><td><span data-t="autresCh">Autres Charges</span></td><td class="val" id="resAutres">0</td></tr>
@@ -318,13 +373,14 @@
                 </div>
                 <div class="panel" id="advancedSection">
                     <div class="panel-header"><span data-t="indirects">Charges Indirectes (Globales)</span></div>
+                    <div id="advWarning" class="note warn" style="display:none;"></div>
                     <div class="form-row">
-                        <div><label data-t="lblSante">Santé/Vaccin</label><input type="number" id="chSante" value="150000" oninput="calculer()"></div>
-                        <div><label data-t="lblEnergie">Énergie/Litière</label><input type="number" id="chEnergie" value="100000" oninput="calculer()"></div>
+                        <div><label data-t="lblSante">Santé/Vaccin</label><input type="number" id="chSante" value="" placeholder="Ex: 150000" oninput="markDirty()"></div>
+                        <div><label data-t="lblEnergie">Énergie/Litière</label><input type="number" id="chEnergie" value="" placeholder="Ex: 100000" oninput="markDirty()"></div>
                     </div>
                     <div class="form-row">
-                        <div><label data-t="lblMO">Main d'œuvre</label><input type="number" id="chMO" value="100000" oninput="calculer()"></div>
-                        <div><label data-t="lblAmort">Amortissement</label><input type="number" id="chAmort" value="50000" oninput="calculer()"></div>
+                        <div><label data-t="lblMO">Main d'œuvre</label><input type="number" id="chMO" value="" placeholder="Ex: 100000" oninput="markDirty()"></div>
+                        <div><label data-t="lblAmort">Amortissement</label><input type="number" id="chAmort" value="" placeholder="Ex: 50000" oninput="markDirty()"></div>
                     </div>
                 </div>
             </div>
@@ -347,7 +403,12 @@
                 indirects: "Charges Indirectes", modePhases: "Par Phases (Détail)", modeGlobal: "Global (Simple)", saisieGlobale: "Saisie Globale",
                 qteTotale: "Quantité Totale (Qtl)", prixMoyen: "Prix Moyen (DA/Qtl)", ca: "Chiffre d'Affaires", coutAlim: "Coût Aliment", 
                 coutPoussin: "Coût Poussin", autresCh: "Autres Charges", lblSante: "Santé/Vaccin", lblEnergie: "Énergie/Litière", 
-                lblMO: "Main d'œuvre", lblAmort: "Amortissement", badgeLow: "Faible", badgeMed: "Moyen", badgeHigh: "Excellent"
+                lblMO: "Main d'œuvre", lblAmort: "Amortissement", badgeLow: "Faible", badgeMed: "Moyen", badgeHigh: "Excellent",
+                casse: "Casse / Déclassés (%)",
+                prixDeclasse: "Prix Déclassé (DA/sujet)",
+                declasses: "Déclassés",
+                caDeclasses: "CA Déclassés",
+                nbDeclasses: "Sujets Déclassés"
             },
             ar: {
                 marge: "الربح الصافي", coutKg: "التكلفة / كغ", donneesLot: "بيانات الدفعة", effectif: "العدد", mortalite: "الوفيات (%)",
@@ -356,7 +417,12 @@
                 indirects: "ت. غير مباشرة", modePhases: "مفصل (مراحل)", modeGlobal: "شامل (سريع)", saisieGlobale: "إدخال شامل",
                 qteTotale: "الكمية الكلية (قنطار)", prixMoyen: "السعر المتوسط (دج)", ca: "رقم الأعمال", coutAlim: "تكلفة العلف", 
                 coutPoussin: "تكلفة الكتكوت", autresCh: "تكاليف أخرى", lblSante: "صحة/لقاح", lblEnergie: "طاقة/فرشة", 
-                lblMO: "يد عاملة", lblAmort: "إهلاك", badgeLow: "ضعيف", badgeMed: "متوسط", badgeHigh: "ممتاز"
+                lblMO: "يد عاملة", lblAmort: "إهلاك", badgeLow: "ضعيف", badgeMed: "متوسط", badgeHigh: "ممتاز",
+                casse: "نسبة الكسر/المستبعد (%)",
+                prixDeclasse: "سعر المستبعد (دج/طائر)",
+                declasses: "مستبعدون",
+                caDeclasses: "رقم أعمال المستبعد",
+                nbDeclasses: "عدد المستبعدين"
             },
             en: {
                 marge: "Net Margin", coutKg: "Cost / Kg", donneesLot: "Flock Data", effectif: "Flock Size", mortalite: "Mortality (%)",
@@ -371,6 +437,19 @@
         
         let lang = 'fr';
         let chartInstance = null;
+        let _isCalculated = false;
+
+        function markDirty(){
+            _isCalculated = false;
+            const h = document.getElementById('calcHint');
+            if (h) h.style.display = 'block';
+        }
+        function markCalculated(){
+            _isCalculated = true;
+            const h = document.getElementById('calcHint');
+            if (h) h.style.display = 'none';
+        }
+
         
         function toggleLang() {
             lang = (lang === 'fr') ? 'ar' : (lang === 'ar' ? 'en' : 'fr');
@@ -378,15 +457,45 @@
             document.querySelectorAll('[data-t]').forEach(el => { if(dict[lang][el.dataset.t]) el.textContent = dict[lang][el.dataset.t]; });
             const btnLabel = (lang === 'fr') ? 'FR/AR/EN' : (lang === 'ar') ? 'AR/EN/FR' : 'EN/FR/AR';
             document.getElementById('lblLang').textContent = btnLabel;
-            calculer();
+            markDirty();
         }
 
-        function toggleAdv() { const sec = document.getElementById('advancedSection'); sec.style.display = (sec.style.display === 'block') ? 'none' : 'block'; }
+        function toggleAdv() {
+            const sec = document.getElementById('advancedSection');
+            sec.style.display = (sec.style.display === 'block') ? 'none' : 'block';
+            updateAdvWarning();
+            markCalculated();
+            }
+
+function updateAdvWarning() {
+    const sec = document.getElementById('advancedSection');
+    const box = document.getElementById('advWarning');
+    if (!sec || !box) return;
+
+    // Only show warnings when the advanced panel is visible
+    const isOpen = (sec.style.display === 'block');
+    if (!isOpen) { box.style.display = 'none'; return; }
+
+    const ids = ['chSante','chEnergie','chMO','chAmort'];
+    const values = ids.map(id => (document.getElementById(id)?.value ?? '').trim());
+    const emptyCount = values.filter(v => v === '').length;
+
+    if (emptyCount === ids.length) {
+        box.textContent = 'Options avancées : champs vides (non comptabilisés). Renseignez-les uniquement si vous souhaitez inclure les charges indirectes.';
+        box.style.display = 'block';
+    } else if (emptyCount > 0) {
+        box.textContent = 'Options avancées : certains champs sont vides (ils seront comptés comme 0). Remplissez-les pour une estimation plus précise.';
+        box.style.display = 'block';
+    } else {
+        box.style.display = 'none';
+    }
+}
+
         function toggleModeAlim() {
             const mode = document.querySelector('input[name="modeAlim"]:checked').value;
             document.getElementById('blocPhases').style.display = (mode === 'phases') ? 'block' : 'none';
             document.getElementById('blocGlobal').style.display = (mode === 'global') ? 'block' : 'none';
-            calculer();
+            markDirty();
         }
 
         function fmt(num) { return num.toLocaleString('fr-FR', {maximumFractionDigits:0}); }
@@ -398,6 +507,10 @@
         }
 
         function calculer() {
+            try {
+                const ge0 = document.getElementById('globalError');
+                if (ge0) ge0.style.display = 'none';
+
             const nb = parseFloat(document.getElementById('nbPoussins').value)||0;
             const mort = parseFloat(document.getElementById('mortalite').value)||0;
             const poids = parseFloat(document.getElementById('poids').value)||0;
@@ -406,7 +519,15 @@
             const pp = parseFloat(document.getElementById('prixPoussin').value)||0;
 
             const nbVendus = nb * (1 - (mort/100));
-            const tonnage = nbVendus * poids;
+            const cassePct = Math.max(0, Math.min(100, parseFloat(document.getElementById('cassePct').value)||0));
+            const prixDeclasse = parseFloat(document.getElementById('prixDeclasse').value)||0;
+
+            const nbDeclasses = nbVendus * (cassePct/100);
+            const nbNormaux = Math.max(0, nbVendus - nbDeclasses);
+
+            // Tonnage produit (tous survivants) vs tonnage vendu au kg (normaux)
+            const tonnageProd = nbVendus * poids;
+            const tonnageNormaux = nbNormaux * poids;
 
             let totAlim = 0, ic = 0;
             const modeAlim = document.querySelector('input[name="modeAlim"]:checked').value;
@@ -420,12 +541,14 @@
             } else {
                 const qteTotaleQtl = parseFloat(document.getElementById('qteTotaleGlobal').value)||0, prixMoyen = parseFloat(document.getElementById('prixMoyenGlobal').value)||0;
                 totAlim = qteTotaleQtl * prixMoyen;
-                ic = (tonnage > 0) ? (qteTotaleQtl * 100) / tonnage : 0;
+                ic = (tonnageProd > 0) ? (qteTotaleQtl * 100) / tonnageProd : 0;
             }
 
-            const totVente = tonnage * pv, totPoussin = nb * pp;
+            const totVenteNormaux = tonnageNormaux * pv;
+            const totVenteDeclasses = nbDeclasses * prixDeclasse;
+            const totVente = totVenteNormaux + totVenteDeclasses, totPoussin = nb * pp;
             const totIndirect = (parseFloat(document.getElementById('chSante').value)||0) + (parseFloat(document.getElementById('chEnergie').value)||0) + (parseFloat(document.getElementById('chMO').value)||0) + (parseFloat(document.getElementById('chAmort').value)||0);
-            const totCharges = totPoussin + totAlim + totIndirect, marge = totVente - totCharges, coutKg = (tonnage>0) ? totCharges/tonnage : 0;
+            const totCharges = totPoussin + totAlim + totIndirect, marge = totVente - totCharges, coutKg = (tonnageProd>0) ? totCharges/tonnageProd : 0;
             const epef = (ic>0 && age>0) ? ((100-mort)*poids*100)/(age*ic) : 0;
 
             const badgeEl = document.getElementById('epefBadge');
@@ -438,6 +561,10 @@
             document.getElementById('kpiCout').textContent = coutKg.toFixed(2) + " DA";
             document.getElementById('kpiIC').textContent = ic.toFixed(2);
             document.getElementById('resCA').textContent = fmt(totVente) + " DA";
+            document.getElementById('resCADeclasses').textContent = fmt(totVenteDeclasses) + " DA";
+            document.getElementById('resNbDeclasses').textContent = fmt(nbDeclasses) + " (" + cassePct.toFixed(1) + "%)";
+            document.getElementById('kpiDeclasses').textContent = fmt(nbDeclasses);
+            document.getElementById('kpiDeclassesSub').textContent = cassePct.toFixed(1) + "%";
             document.getElementById('resAlim').textContent = fmt(totAlim) + " DA";
             document.getElementById('resPoussin').textContent = fmt(totPoussin) + " DA";
             document.getElementById('resAutres').textContent = fmt(totIndirect) + " DA";
@@ -445,6 +572,16 @@
             document.getElementById('resNet').style.color = (marge >= 0) ? 'var(--success-color)' : 'var(--danger-color)';
 
             updateChart(totPoussin, totAlim, totIndirect, marge);
+                   updateAdvWarning();
+            } catch (e) {
+                console.error(e);
+                const ge = document.getElementById('globalError');
+                if (ge) {
+                    ge.style.display = 'block';
+                    ge.textContent = 'Erreur de calcul : vérifiez les champs (valeurs manquantes ou format).';
+                }
+            }
+
         }
 
         function updateChart(poussin, alim, autre, marge) {
@@ -452,7 +589,15 @@
             if(chartInstance) chartInstance.destroy();
             let data = [poussin, alim, autre], labels = [dict[lang]['coutPoussin'], dict[lang]['coutAlim'], dict[lang]['indirects']], colors = ['#ffc107', '#0288d1', '#78909c'];
             if(marge > 0) { data.push(marge); labels.push(dict[lang]['marge']); colors.push('#2e7d32'); }
-            chartInstance = new Chart(ctx, { type: 'doughnut', data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderWidth:0 }] }, options: { maintainAspectRatio: false, plugins: { legend: {position:'right', labels:{boxWidth:12}} } } });
+            if (!window.Chart) {
+                // Offline mode: no Chart.js; we simply hide the chart area.
+                const ge = document.getElementById('globalError');
+                if (ge) { ge.style.display = 'none'; ge.textContent = ''; }
+                const cv = document.getElementById('myChart');
+                if (cv) cv.style.display = 'none';
+            } else {
+            chartInstance = renderMiniChart(ctx, { type: 'doughnut', data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderWidth:0 }] }, options: { maintainAspectRatio: false, plugins: { legend: {position:'right', labels:{boxWidth:12}} } } });
+            }
         }
 
         
@@ -470,7 +615,12 @@
                     saved_at: new Date().toISOString(),
                     lang: lang,
                     dir: (lang === 'ar') ? 'rtl' : 'ltr',
-                    modeAlim
+                    modeAlim,
+                casse: "Downgraded (%)",
+                prixDeclasse: "Downgraded Price (DA/bird)",
+                declasses: "Downgraded",
+                caDeclasses: "Downgraded Revenue",
+                nbDeclasses: "Downgraded Birds"
                 },
                 fields: {
                     nbPoussins: document.getElementById('nbPoussins').value,
@@ -479,6 +629,14 @@
                     age: document.getElementById('age').value,
                     prixVente: document.getElementById('prixVente').value,
                     prixPoussin: document.getElementById('prixPoussin').value,
+
+                    clientName: document.getElementById('clientName')?.value || '',
+                    farmName: document.getElementById('farmName')?.value || '',
+                    dateMise: document.getElementById('dateMise')?.value || '',
+                    dateVente: document.getElementById('dateVente')?.value || '',
+
+                    cassePct: document.getElementById('cassePct').value,
+                    prixDeclasse: document.getElementById('prixDeclasse').value,
 
                     // Phases
                     conso1: document.getElementById('conso1').value,
@@ -518,7 +676,8 @@
             const f = payload.fields;
             const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
             [
-                "nbPoussins","mortalite","poids","age","prixVente","prixPoussin",
+                "nbPoussins","mortalite","cassePct","poids","age","prixVente","prixPoussin","prixDeclasse",
+                "clientName","farmName","dateMise","dateVente",
                 "conso1","prix1","conso2","prix2","conso3","prix3",
                 "qteTotaleGlobal","prixMoyenGlobal",
                 "chSante","chEnergie","chMO","chAmort"
@@ -539,7 +698,7 @@
                 document.getElementById('lblLang').textContent = btnLabel;
             }
 
-            calculer();
+            markDirty();
         }
 
         function _loadScenarioStore() {
@@ -637,111 +796,246 @@
         }
 
         
-        function generatePDF() {
-            const { jsPDF } = window.jspdf; const doc = new jsPDF(); const bleu = [1, 87, 155];
-            doc.setFontSize(22); doc.setTextColor(...bleu); doc.text("RAPPORT D'AUDIT AVICOLE", 105, 20, null, null, "center");
-            doc.setFontSize(10); doc.setTextColor(100); doc.text("AviMetric PC Pro - Inoiatech", 105, 26, null, null, "center");
-            doc.text("Date: " + new Date().toLocaleDateString(), 105, 31, null, null, "center");
-            doc.line(20, 35, 190, 35);
-            let techBody = [['Effectif', document.getElementById('nbPoussins').value],['Mortalité', document.getElementById('mortalite').value + ' %'],['Poids Moyen', document.getElementById('poids').value + ' kg'],['Age', document.getElementById('age').value + ' j'],['IC', document.getElementById('kpiIC').textContent],['EPEF', document.getElementById('kpiEpef').textContent]];
-            doc.autoTable({ startY: 45, headStyles: { fillColor: bleu }, head: [['Performances', 'Valeur']], body: techBody, theme: 'grid' });
-            doc.autoTable({ startY: doc.lastAutoTable.finalY + 10, headStyles: { fillColor: [46, 125, 50] }, head: [['Bilan Financier', 'Montant (DA)']], body: [['CA Total', document.getElementById('resCA').textContent],['Coût Aliment', document.getElementById('resAlim').textContent],['Coût Poussin', document.getElementById('resPoussin').textContent],['Marge Nette', document.getElementById('resNet').textContent]], theme: 'grid' });
-            doc.text("Signature et Cachet : M.Sc Adlane Belouam", 20, doc.lastAutoTable.finalY + 20);
-            doc.save("Rapport_AviMetric_PC_Pro.pdf");
-        }
+        
+function formatDA(x){
+    try{
+        if(x===null || x===undefined || isNaN(x)) return "—";
+        return Number(x).toLocaleString("fr-FR",{maximumFractionDigits:0}) + " DA";
+    }catch(e){ return x+" DA"; }
+}
+function formatKg(x){
+    try{
+        if(x===null || x===undefined || isNaN(x)) return "—";
+        return Number(x).toLocaleString("fr-FR",{maximumFractionDigits:3}) + " kg";
+    }catch(e){ return x+" kg"; }
+}
+function nowStamp(){
+    const d=new Date();
+    const pad=n=>String(n).padStart(2,"0");
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+
+function buildReportHTML(){
+    // Read inputs (same IDs as app)
+    const nP = parseFloat(document.getElementById("nbPoussins").value)||0;
+    const mort = parseFloat(document.getElementById("mortalite").value)||0;
+    const cassePct = parseFloat(document.getElementById("cassePct").value)||0;
+    const prixKg = parseFloat(document.getElementById("prixVente").value)||0;
+    const prixDeclass = parseFloat(document.getElementById("prixDeclasse").value)||0;
+    const poids = parseFloat(document.getElementById("poids").value)||0;
+    const age = parseFloat(document.getElementById("age").value)||0;
+
+    const clientName = (document.getElementById("clientName")?.value || "").trim();
+    const farmName = (document.getElementById("farmName")?.value || "").trim();
+    const dateMise = document.getElementById("dateMise")?.value || "";
+    const dateVente = document.getElementById("dateVente")?.value || "";
+
+    // Use already computed KPIs/results if present (safe fallbacks if KPI cards don't exist)
+    const kpiMort = document.getElementById("kpiMort")?.textContent || (mort.toFixed(1).replace(/\.0$/,"") + " %");
+    const kpiCasse = document.getElementById("kpiCasse")?.textContent || (cassePct.toFixed(1).replace(/\.0$/,"") + " %");
+    const kpiIC = document.getElementById("kpiIC")?.textContent || "—";
+    const kpiEpef = document.getElementById("kpiEpef")?.textContent || "—";
+    const kpiMarge = document.getElementById("kpiMarge")?.textContent || "—";
+    const kpiRent = document.getElementById("kpiRent")?.textContent || "—";
+
+    // Result cells (we keep graceful fallbacks)
+    const ca = parseFloat((document.getElementById("resCA")?.dataset?.raw)||"") 
+            || parseFloat((document.getElementById("resCA")?.textContent||"").replace(/[^\d.-]/g,"")) 
+            || 0;
+
+    const margeNet = parseFloat((document.getElementById("resNet")?.dataset?.raw)||"") 
+                  || parseFloat((document.getElementById("resNet")?.textContent||"").replace(/[^\d.-]/g,"")) 
+                  || 0;
+
+    // If total costs cell doesn't exist in UI, we infer it from CA and Net Margin.
+    const coutTotal = Math.max(0, (ca || 0) - (margeNet || 0));
+
+    const nbMorts = Math.round(nP * (mort/100));
+    const vivants = Math.max(0, nP - nbMorts);
+    const nbDeclasses = Math.round(vivants * (cassePct/100));
+    const nbNormaux = Math.max(0, vivants - nbDeclasses);
+    const kgNormaux = nbNormaux * poids;
+
+    const caNormaux = kgNormaux * prixKg;
+    const caDeclasses = nbDeclasses * prixDeclass;
+    const caRecalc = caNormaux + caDeclasses;
+
+    // Alerte cohérence si l'utilisateur n'a pas relancé le calcul
+    const deltaCA = Math.abs(caRecalc - ca);
+    const needRecalc = (deltaCA > 1);
+
+    const badge = (txt)=>`<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-weight:900;font-size:11px;background:#e2e8f0;color:#0b3a74">${txt}</span>`;
+
+    return `
+    <div class="report">
+        <h2>Rapport de rentabilité – AviMetric PC Pro</h2>
+        <div class="meta">
+            <div>${badge("INOIATECH")}</div>
+            <div><b>Date/Heure:</b> ${nowStamp()}</div>
+            <div><b>Client:</b> ${clientName || "—"}</div>
+            <div><b>Ferme:</b> ${farmName || "—"}</div>
+            <div><b>Mise en place:</b> ${dateMise || "—"}</div>
+            <div><b>Vente:</b> ${dateVente || "—"}</div>
+            <div><b>Mode:</b> ${document.querySelector('input[name="mode"]:checked')?.value || "—"}</div>
+        </div>
+
+        ${needRecalc ? `<div class="box" style="border-color:#fecaca;background:#fef2f2;color:#991b1b;font-weight:800">
+            ⚠️ Les résultats du tableau semblent ne pas être à jour. Clique sur <b>“Lancer le calcul”</b> puis relance l’aperçu du rapport.
+        </div>` : ""}
+
+        <div class="box">
+            <div class="kpis">
+                <div class="kpi"><div class="v">${kpiMarge}</div><div class="l">Marge nette / sujet</div></div>
+                <div class="kpi"><div class="v">${kpiRent}</div><div class="l">Rentabilité globale</div></div>
+                <div class="kpi"><div class="v">${kpiIC}</div><div class="l">Indice de consommation</div></div>
+                <div class="kpi"><div class="v">${kpiEpef}</div><div class="l">EPEF</div></div>
+                <div class="kpi"><div class="v">${kpiMort}</div><div class="l">Mortalité</div></div>
+                <div class="kpi"><div class="v">${kpiCasse}</div><div class="l">Casse / Déclassés</div></div>
+            </div>
+        </div>
+
+        <div class="box grid2">
+            <div>
+                <h3 style="margin:0 0 6px 0;color:#0b3a74">Hypothèses de lot</h3>
+                <table>
+                    <tr><th>Paramètre</th><th>Valeur</th></tr>
+                    <tr><td>Effectif mis en place</td><td>${nP.toLocaleString("fr-FR")} sujets</td></tr>
+                    <tr><td>Âge</td><td>${age} jours</td></tr>
+                    <tr><td>Poids moyen</td><td>${formatKg(poids)}</td></tr>
+                    <tr><td>Prix poulet normal</td><td>${formatDA(prixKg)} / kg</td></tr>
+                    <tr><td>Prix sujet déclassé</td><td>${formatDA(prixDeclass)} / sujet</td></tr>
+                </table>
+            </div>
+            <div>
+                <h3 style="margin:0 0 6px 0;color:#0b3a74">Structure des ventes</h3>
+                <table>
+                    <tr><th>Item</th><th>Valeur</th></tr>
+                    <tr><td>Morts estimés</td><td>${nbMorts.toLocaleString("fr-FR")} sujets</td></tr>
+                    <tr><td>Vendables (vivants)</td><td>${vivants.toLocaleString("fr-FR")} sujets</td></tr>
+                    <tr><td>Sujets déclassés</td><td>${nbDeclasses.toLocaleString("fr-FR")} sujets</td></tr>
+                    <tr><td>Sujets normaux</td><td>${nbNormaux.toLocaleString("fr-FR")} sujets</td></tr>
+                    <tr><td>Kg vendus (normaux)</td><td>${formatKg(kgNormaux)}</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="box">
+            <h3 style="margin:0 0 6px 0;color:#0b3a74">Résultats financiers</h3>
+            <table>
+                <tr><th>Poste</th><th>Montant</th><th>Commentaire</th></tr>
+                <tr><td>CA Normaux</td><td>${formatDA(caNormaux)}</td><td>${formatKg(kgNormaux)} × ${formatDA(prixKg)}/kg</td></tr>
+                <tr><td>CA Déclassés</td><td>${formatDA(caDeclasses)}</td><td>${nbDeclasses.toLocaleString("fr-FR")} × ${formatDA(prixDeclass)}/sujet</td></tr>
+                <tr><td><b>Chiffre d’affaires total</b></td><td><b>${formatDA(caRecalc)}</b></td><td>Normaux + Déclassés</td></tr>
+                <tr><td>Coûts totaux</td><td>${formatDA(coutTotal)}</td><td>Selon les paramètres de l’app</td></tr>
+                <tr><td><b>Marge nette</b></td><td><b>${formatDA(margeNet)}</b></td><td>CA – Coûts</td></tr>
+            </table>
+        </div>
+
+        <div class="box">
+            <h3 style="margin:0 0 6px 0;color:#0b3a74">Lecture rapide (utile terrain)</h3>
+            <ul style="margin:0 0 0 18px;color:#334155;font-size:13px;line-height:1.4">
+                <li>La <b>casse</b> baisse le CA car les sujets déclassés sont vendus <b>à la tête</b>, souvent bien moins cher.</li>
+                <li>Pour améliorer la marge: agir en priorité sur <b>IC</b>, <b>mortalité</b>, <b>casse</b>, et <b>prix de vente</b>.</li>
+                <li>Si tu utilises “Options avancées (charges)”, rappelle-toi: champs vides = <b>0</b> (non comptabilisés).</li>
+            </ul>
+        </div>
+
+        <div style="margin-top:10px;color:#64748b;font-size:11px">
+            Signature: <b>INOIATECH Biocybernetics</b> – AviMetric Suite
+        </div>
+    </div>`;
+}
+
+function openReportPreview(){
+    try{
+        // Ensure we have the latest calculations when user uses the preview
+        // (We don't force recalculation; we show alert if mismatch)
+        const html = buildReportHTML();
+        document.getElementById("reportContent").innerHTML = html;
+        document.getElementById("reportBackdrop").style.display="flex";
+    }catch(e){
+        alert("Erreur rapport: "+e.message);
+    }
+}
+function closeReportPreview(){ document.getElementById("reportBackdrop").style.display="none"; }
+function printReport(){ window.print(); }
+function copyReportText(){
+    const txt = document.getElementById("reportContent").innerText || "";
+    navigator.clipboard?.writeText(txt).then(()=>alert("Rapport copié ✅")).catch(()=>alert("Copie impossible (navigateur)."));
+}
+
 
         // Démarrage automatique (sécurité cloud retirée)
         window.addEventListener('DOMContentLoaded', () => {
-            try { calculer(); } catch (e) { console.error(e); }
+            try { markDirty(); } catch (e) { console.error(e); }
         });
 
         // Auto-restauration du dernier scénario (si existant)
         window.addEventListener('DOMContentLoaded', () => {
             try { restoreLastScenario(); } catch(e) {}
-            try { calculer(); } catch(e) {}
+            try { markDirty(); } catch(e) {}
         });
 
-    </script>
-    <script>
-        const CLOUD_URL = "https://script.google.com/macros/s/AKfycbyzMi4ESW-yrKDnhb6aqED9XIcH6jkdCMz_jNWnmCuTjYh0DiyQPwjsLyCc-6S1NufleA/exec";
-        const APP_TARGET = "PC";
+    
+// Mini chart offline (no Chart.js dependency)
+function renderMiniChart(ctx, cfg){
+    // cfg expected: {type:'bar', data:{labels:[], datasets:[{label:'', data:[]}]} }
+    // We'll draw a simple bar chart with axes.
+    const canvas = ctx.canvas || ctx;
+    const c = canvas.getContext ? canvas.getContext("2d") : ctx;
+    const W = canvas.width, H = canvas.height;
+    c.clearRect(0,0,W,H);
+    const pad = 38;
+    const labels = cfg?.data?.labels || [];
+    const data = (cfg?.data?.datasets?.[0]?.data)||[];
+    const maxV = Math.max(1, ...data.map(v=>Math.abs(v)));
+    // axes
+    c.strokeStyle = "#94a3b8";
+    c.lineWidth = 1;
+    c.beginPath(); c.moveTo(pad, 10); c.lineTo(pad, H-pad); c.lineTo(W-10, H-pad); c.stroke();
 
-        async function checkLicense() {
-            const user = document.getElementById('licenseUser').value.trim();
-            const pass = document.getElementById('licensePass').value.trim();
-            const msg = document.getElementById('loginMsg');
-            const btn = document.getElementById('btnLogin');
-            if (!user || !pass) { msg.innerText = "Champs requis."; return; }
-            btn.disabled = true; btn.innerText = "Verification...";
-            const hwid = btoa(navigator.userAgent + screen.width).slice(0, 15);
-            try {
-                const res = await fetch(CLOUD_URL + "?user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass) + "&hwid=" + hwid + "&app=" + APP_TARGET);
-                const text = (await res.text()).trim();
-                if (text.startsWith("SUCCESS")) {
-                    const exp = text.split('|')[1] || "NEVER";
-                    localStorage.setItem('license_inoia_' + APP_TARGET, 'true');
-                    localStorage.setItem('expiry_inoia_' + APP_TARGET, exp);
-                    document.getElementById('loginOverlay').style.display = 'none';
-                } else { msg.innerText = "Erreur: " + text; }
-            } catch (e) { msg.innerText = "Connexion internet requise."; }
-            finally { btn.disabled = false; btn.innerText = "ACTIVER L'APPLICATION"; }
-        }
+    const bw = (W - pad - 20) / Math.max(1, data.length);
+    for(let i=0;i<data.length;i++){
+        const v = data[i] || 0;
+        const x = pad + i*bw + 10;
+        const h = (H - pad - 20) * (Math.abs(v)/maxV);
+        const y = (H - pad) - h;
+        c.fillStyle = (v>=0) ? "#1976d2" : "#c62828";
+        c.fillRect(x, y, Math.max(8,bw-18), h);
+        c.fillStyle = "#334155";
+        c.font = "11px Segoe UI, Arial";
+        const lab = (labels[i]||"").toString();
+        c.save();
+        c.translate(x, H-pad+14);
+        c.rotate(-0.4);
+        c.fillText(lab.slice(0,14), 0, 0);
+        c.restore();
+    }
+    // title
+    if(cfg?.options?.plugins?.title?.display){
+        c.fillStyle="#0b3a74"; c.font="bold 12px Segoe UI, Arial";
+        c.fillText(cfg.options.plugins.title.text || "", pad, 14);
+    }
+    return { destroy: ()=>{} };
+}
+</script>
 
-        (function verifyOffline() {
-            const auth = localStorage.getItem('license_inoia_' + APP_TARGET);
-            const exp = localStorage.getItem('expiry_inoia_' + APP_TARGET);
-            if (auth === 'true' && exp) {
-                if (exp === "NEVER") { document.getElementById('loginOverlay').style.display = 'none'; return; }
-                if (new Date() <= new Date(exp)) { document.getElementById('loginOverlay').style.display = 'none'; }
-                else { localStorage.removeItem('license_inoia_' + APP_TARGET); }
-            }
-        })();
-    </script>    <script>
-        const CLOUD_URL = "https://script.google.com/macros/s/AKfycbyzMi4ESW-yrKDnhb6aqED9XIcH6jkdCMz_jNWnmCuTjYh0DiyQPwjsLyCc-6S1NufleA/exec";
-        const APP_TARGET = "PC";
+    <!-- Report Preview Modal (Offline) -->
+    <div id="reportBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div class="modal-head">
+                <div class="modal-title">Aperçu du rapport (offline)</div>
+                <div class="modal-actions">
+                    <button class="btn-small primary" onclick="printReport()">Imprimer / Enregistrer en PDF</button>
+                    <button class="btn-small" onclick="copyReportText()">Copier texte</button>
+                    <button class="btn-small danger" onclick="closeReportPreview()">Fermer</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div id="reportContent" class="report"></div>
+            </div>
+        </div>
+    </div>
 
-        // --- GESTION SÃ‰CURITÃ‰ ---
-        async function checkAuth() {
-            const user = document.getElementById('user').value;
-            const pass = document.getElementById('pass').value;
-            const btn = document.getElementById('btnAct');
-            const msg = document.getElementById('msg');
-            if(!user || !pass) { msg.innerText = "Champs requis"; return; }
-            btn.disabled = true; btn.innerText = "VÃ©rification...";
-            try {
-                const res = await fetch(CLOUD_URL + "?user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass) + "&app=" + APP_TARGET);
-                const data = await res.json();
-                if(data.status === "success") {
-                    localStorage.setItem('license_inoia_' + APP_TARGET, 'true');
-                    localStorage.setItem('expiry_inoia_' + APP_TARGET, data.expiry);
-                    document.getElementById('loginOverlay').style.display = 'none';
-                } else { msg.innerText = "AccÃ¨s refusÃ© : " + data.message; }
-            } catch (e) { msg.innerText = "Erreur Cloud : VÃ©rifiez votre connexion."; }
-            finally { btn.disabled = false; btn.innerText = "ACTIVER L'APPLICATION"; }
-        }
-
-        // --- GESTION PARTAGE WHATSAPP/PDF ---
-        async function partagerRapport() {
-            const element = document.body; // Capture tout l'Ã©cran par dÃ©faut
-            const opt = { margin: 0.5, filename: 'Rapport_'+APP_TARGET+'.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' } };
-            try {
-                const pdfBlob = await html2pdf().set(opt).from(element).output('blob');
-                const file = new File([pdfBlob], "Rapport_"+APP_TARGET+".pdf", { type: "application/pdf" });
-                if (navigator.share) {
-                    await navigator.share({ title: 'Rapport Avimetric', text: 'Document technique Inoiatech', files: [file] });
-                } else { html2pdf().set(opt).from(element).save(); }
-            } catch (err) { alert("Erreur lors de la gÃ©nÃ©ration : " + err); }
-        }
-
-        // VÃ©rification automatique au lancement
-        (function(){
-            const auth = localStorage.getItem('license_inoia_' + APP_TARGET);
-            const exp = localStorage.getItem('expiry_inoia_' + APP_TARGET);
-            if(auth === 'true' && (exp === "NEVER" || new Date() <= new Date(exp))) {
-                document.getElementById('loginOverlay').style.display = 'none';
-            }
-        })();
-    </script></body>
+</body>
 </html>
-
-
